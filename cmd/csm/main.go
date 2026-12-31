@@ -76,7 +76,10 @@ func start(path, version string, state wire.State) (*worker, error) {
 		}
 	}
 	w.stop()
-	return nil, fmt.Errorf("failed state validation for %s (%v)", version, err)
+	if err == nil {
+		err = errors.New("snapshot mismatch")
+	}
+	return nil, fmt.Errorf("failed state validation for %s: %w", version, err)
 }
 
 type supervisor struct {
