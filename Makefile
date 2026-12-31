@@ -21,3 +21,8 @@ integration-test:
 handoff: integration-test
 	cd integration && python3 -u handoff.py
 	cd integration && python3 -u handoff.py --yield-first
+
+.PHONY: kernel-switch
+kernel-switch: integration-test
+	cd integration && python3 -u kernel.py
+	cd integration && python3 -u kernel.py --rolling --cores 2

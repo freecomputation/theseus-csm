@@ -3,6 +3,18 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+## milestone 4 · in-place guest kernel replacement
+
+[the kernel experiment](integration/kernel.md) uses linux kexec inside
+a disposable vm. in direct mode, the successor restores ccm from the same
+attached shared memory and nvme disk. in rolling mode, a peer advances
+ccm during the primary guest's kernel change. both modes compare the
+complete final checkpoint with a separate continuous ccm run.
+
+use `make kernel-switch` with two distinct kernel images and the
+[ccm checkout](integration/README.md#run). the guest userspace restarts.
+the host kernel and qemu process remain running.
+
 ## milestone 3 · memory and device ownership between kernels
 
 [trial results and logs](integration/results.md)

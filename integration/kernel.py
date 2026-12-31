@@ -7,6 +7,7 @@ import select
 import subprocess
 import tempfile
 import time
+import threading
 
 from handoff import PROGRAM, YIELD_PROGRAM, Trial, call, reject, require
 from vm import VM
@@ -72,13 +73,32 @@ class Replacement(Trial):
         deadline = start + 120
         await_transition(main, new, deadline)
         print("kernel transition observed", flush=True)
+        # Watch readiness independently so a peer commit that straddles
+        # the boot notification is not credited as completed beforehand.
+        seen = threading.Event()
+        def watch():
+            if select.select([main.rx], [], [], max(0, deadline-time.monotonic()))[0]:
+                arrival.append(time.monotonic()-start)
+                seen.set()
+
+        arrival = []
+        watcher = threading.Thread(target=watch, daemon=True)
+        watcher.start()
+        commits = []
         if rolling:
-            self.advance(peer, 511)
-            elapsed = time.monotonic()-start
-            require(not select.select([main.rx], [], [], 0)[0], "peer missed transition window")
-            print(f"peer committed before primary ready at +{elapsed:.3f}s", flush=True)
+            while not seen.is_set() and len(commits) < 64:
+                require(time.monotonic()<deadline, "successor timed out")
+                self.advance(peer, 32, retain=True)
+                commits.append(time.monotonic()-start)
+        watcher.join()
+        require(arrival, "missing successor")
         main.ready = main.channel.read(deadline)
-        ready = time.monotonic()-start
+        ready = arrival[0]
+        if rolling:
+            during = [t for t in commits if t < ready]
+            require(during, "peer missed transition window")
+            print(f"peer completed {len(during)} commits before primary ready, "
+                  f"first +{during[0]:.3f}s last +{during[-1]:.3f}s", flush=True)
         require(main.ready.get("kernel")==new and main.ready.get("boot") and
                 main.ready["boot"]!=before and "csm_from="+before in main.ready["cmdline"].split(),
                 ("unexpected successor",main.ready))
@@ -90,6 +110,8 @@ class Replacement(Trial):
         reject(main,"switch","transition unavailable",{})
         self.check_pair()
         print("parent and memory-only payload unchanged; prior boot rejected")
+        if rolling:
+            self.detach()
         self.advance(main, 10000)
         self.check_pair()
         final = self.page[88:224]
