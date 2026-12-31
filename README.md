@@ -3,7 +3,9 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
-**a computation can outlive the kernel that started it.**
+[![A computation can outlive the kernel that started it.](downloads/theseus-csm-quote.png)](downloads/theseus-csm-quote.png)
+
+[download the quote card (png)](https://freecomputation.org/downloads/theseus-csm-quote.png)
 
 theseus-ccm preserves computational state. theseus-csm carries the
 execution state and operating-system resources needed to resume it.
