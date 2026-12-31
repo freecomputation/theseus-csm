@@ -1,0 +1,152 @@
+guest vcpus=1
+Linux (none) 6.12.117+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64 GNU/Linux
+=== RUN   TestBlockTransfer
+    block_test.go:128: backing=/dev/nvme0n1 swaps=20 written=8192 read=8192 flushes=1
+--- PASS: TestBlockTransfer (3.42s)
+=== RUN   TestBlockRollback
+--- PASS: TestBlockRollback (0.22s)
+=== RUN   TestBlockLoss
+--- PASS: TestBlockLoss (0.07s)
+=== RUN   TestBlockQueue
+    block_test.go:226: 66 ordered replies including one range error, 8 swaps
+--- PASS: TestBlockQueue (2.03s)
+=== RUN   TestBlockExternalSwap
+--- PASS: TestBlockExternalSwap (0.35s)
+=== RUN   TestBlockBounds
+--- PASS: TestBlockBounds (0.06s)
+=== RUN   TestKernelNBD
+=== RUN   TestKernelNBD/0
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000041 cursor=512/16384 pid=263 -> 269
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000042 cursor=1024/16384 pid=269 -> 272
+=== RUN   TestKernelNBD/1
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000045 cursor=512/16384 pid=276 -> 280
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000046 cursor=1024/16384 pid=280 -> 283
+=== RUN   TestKernelNBD/2
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000049 cursor=512/16384 pid=286 -> 290
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=10000004a cursor=1024/16384 pid=290 -> 294
+=== RUN   TestKernelNBD/3
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=10000004d cursor=512/16384 pid=297 -> 301
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=10000004e cursor=1024/16384 pid=301 -> 304
+=== RUN   TestKernelNBD/4
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000051 cursor=512/16384 pid=308 -> 311
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000052 cursor=1024/16384 pid=311 -> 314
+--- PASS: TestKernelNBD (2.66s)
+    --- PASS: TestKernelNBD/0 (0.61s)
+    --- PASS: TestKernelNBD/1 (0.43s)
+    --- PASS: TestKernelNBD/2 (0.42s)
+    --- PASS: TestKernelNBD/3 (0.42s)
+    --- PASS: TestKernelNBD/4 (0.77s)
+=== RUN   TestLive
+    service_test.go:139: v1 pid=321 -> v2 pid=328 -> v1 pid=332, total=4294967297
+--- PASS: TestLive (2.59s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:30:24 fork/exec /tmp/TestRejectmissing3349566840/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:30:24 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:30:25 failed state validation for v2: invalid character 'b' looking for beginning of value
+=== RUN   TestReject/timeout
+2026/12/31 20:30:28 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:30:29 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:30:29 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:30:29 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (6.19s)
+    --- PASS: TestReject/missing (0.58s)
+    --- PASS: TestReject/crash (0.76s)
+    --- PASS: TestReject/malformed (0.45s)
+    --- PASS: TestReject/timeout (3.48s)
+    --- PASS: TestReject/wrong_version (0.35s)
+    --- PASS: TestReject/bad_schema (0.22s)
+    --- PASS: TestReject/corrupt_export (0.31s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.45s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (28.09s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.36s)
+PASS
+csm-guest-pass
+[   59.703524] reboot: Power down
+verified 8192 bytes at 65536 after shutdown
+verified 16384 bytes at 131072 after shutdown
+guest vcpus=4
+Linux (none) 6.12.117+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64 GNU/Linux
+=== RUN   TestBlockTransfer
+    block_test.go:128: backing=/dev/nvme0n1 swaps=20 written=8192 read=8192 flushes=1
+--- PASS: TestBlockTransfer (4.10s)
+=== RUN   TestBlockRollback
+--- PASS: TestBlockRollback (0.50s)
+=== RUN   TestBlockLoss
+--- PASS: TestBlockLoss (0.17s)
+=== RUN   TestBlockQueue
+    block_test.go:226: 66 ordered replies including one range error, 8 swaps
+--- PASS: TestBlockQueue (2.52s)
+=== RUN   TestBlockExternalSwap
+--- PASS: TestBlockExternalSwap (0.61s)
+=== RUN   TestBlockBounds
+--- PASS: TestBlockBounds (0.13s)
+=== RUN   TestKernelNBD
+=== RUN   TestKernelNBD/0
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000060 cursor=512/16384 pid=352 -> 359
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000021 cursor=1024/16384 pid=359 -> 364
+=== RUN   TestKernelNBD/1
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000022 cursor=512/16384 pid=369 -> 377
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000023 cursor=1024/16384 pid=377 -> 382
+=== RUN   TestKernelNBD/2
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000063 cursor=512/16384 pid=387 -> 392
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000001 cursor=1024/16384 pid=392 -> 397
+=== RUN   TestKernelNBD/3
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000003 cursor=512/16384 pid=401 -> 406
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000026 cursor=1024/16384 pid=406 -> 411
+=== RUN   TestKernelNBD/4
+    nbd_linux_test.go:177: /dev/nbd0 op=1 handle=100000028 cursor=512/16384 pid=416 -> 421
+    nbd_linux_test.go:177: /dev/nbd0 op=0 handle=100000064 cursor=1024/16384 pid=421 -> 426
+--- PASS: TestKernelNBD (4.79s)
+    --- PASS: TestKernelNBD/0 (0.67s)
+    --- PASS: TestKernelNBD/1 (0.95s)
+    --- PASS: TestKernelNBD/2 (1.01s)
+    --- PASS: TestKernelNBD/3 (1.24s)
+    --- PASS: TestKernelNBD/4 (0.89s)
+=== RUN   TestLive
+    service_test.go:139: v1 pid=437 -> v2 pid=446 -> v1 pid=453, total=4294967297
+--- PASS: TestLive (1.38s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:31:24 fork/exec /tmp/TestRejectmissing3946150518/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:31:24 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:31:25 failed state validation for v2: invalid character 'b' looking for beginning of value
+=== RUN   TestReject/timeout
+2026/12/31 20:31:28 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:31:28 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:31:29 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:31:29 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (5.95s)
+    --- PASS: TestReject/missing (0.41s)
+    --- PASS: TestReject/crash (0.43s)
+    --- PASS: TestReject/malformed (0.49s)
+    --- PASS: TestReject/timeout (3.36s)
+    --- PASS: TestReject/wrong_version (0.43s)
+    --- PASS: TestReject/bad_schema (0.33s)
+    --- PASS: TestReject/corrupt_export (0.44s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.24s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (10.53s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.36s)
+PASS
+csm-guest-pass
+[   38.518588] reboot: Power down
+verified 8192 bytes at 65536 after shutdown
+verified 16384 bytes at 131072 after shutdown

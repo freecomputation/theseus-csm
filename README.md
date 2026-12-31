@@ -12,6 +12,8 @@ the linux test uses direct i/o through /dev/nbd0. the netbsd test drives
 the same portable implementation against a virtual nvme disk. guest
 kernels and their underlying drivers stay loaded.
 
+[verification results and guest logs](tests/milestone-2.md) · [run the example](block/README.md#run-the-portable-experiment)
+
 ## milestone 1 · live service replacement
 
 verified on netbsd 11.1 and linux amd64 in three qemu guests. [test results and logs](tests/results.md)

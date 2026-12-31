@@ -1,0 +1,55 @@
+[   1.0000000] NetBSD 11.1 (GENERIC) #0: Mon Nov  2 16:34:32 UTC 2026
+[   1.0483551] nvme0: QEMU NVMe Ctrl, firmware 10.0.13, serial csmtest
+[   1.0483551] ld0 at nvme0 nsid 1
+=== RUN   TestBlockTransfer
+    block_test.go:128: backing=/dev/rld0d swaps=20 written=8192 read=8192 flushes=1
+--- PASS: TestBlockTransfer (4.35s)
+=== RUN   TestBlockRollback
+--- PASS: TestBlockRollback (0.27s)
+=== RUN   TestBlockLoss
+--- PASS: TestBlockLoss (0.07s)
+=== RUN   TestBlockQueue
+    block_test.go:226: 66 ordered replies including one range error, 8 swaps
+--- PASS: TestBlockQueue (1.79s)
+=== RUN   TestBlockExternalSwap
+--- PASS: TestBlockExternalSwap (0.42s)
+=== RUN   TestBlockBounds
+--- PASS: TestBlockBounds (0.06s)
+=== RUN   TestLive
+    service_test.go:139: v1 pid=798 -> v2 pid=193 -> v1 pid=196, total=4294967297
+--- PASS: TestLive (3.99s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:28:30 fork/exec /tmp/TestRejectmissing2335434224/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:28:30 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:28:30 failed state validation for v2: invalid character 'b' looking for beginning of value
+=== RUN   TestReject/timeout
+2026/12/31 20:28:33 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:28:34 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:28:34 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:28:34 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (4.65s)
+    --- PASS: TestReject/missing (0.19s)
+    --- PASS: TestReject/crash (0.15s)
+    --- PASS: TestReject/malformed (0.16s)
+    --- PASS: TestReject/timeout (3.20s)
+    --- PASS: TestReject/wrong_version (0.43s)
+    --- PASS: TestReject/bad_schema (0.17s)
+    --- PASS: TestReject/corrupt_export (0.31s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.22s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (9.18s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.16s)
+PASS
+test-exit=0
+halt: halted by root
+[  39.9728147] acpi0: entering state S5
+verified 8192 bytes at 65536 after shutdown
