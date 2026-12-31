@@ -3,6 +3,26 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+**a computation can outlive the kernel that started it.**
+
+theseus-ccm preserves computational state. theseus-csm carries the
+execution state and operating-system resources needed to resume it.
+we tested two distinct cases. a linux guest changed kernel versions
+and reconstructed a process tree. a cooperative native amd64 task
+moved between running linux and netbsd guests. both experiments
+paused execution and compared the result with a continuous reference.
+
+## milestone 7 · native execution across linux and netbsd
+
+[run the experiment](integration/continuation/README.md) · [results and logs](integration/continuation/results.md)
+
+`make continuation` transfers a native instruction pointer, live
+registers, a data page and a private stack at defined yield sites.
+the task uses local system calls on each kernel. the controller
+compares every exported byte with an independent model and checks
+the final state against native execution without intermediate saves.
+each slice runs in a fresh process on the receiving guest.
+
 ## milestone 6 · linux and netbsd resource handoff
 
 [run the experiment](integration/bridge/README.md) · [results and log](integration/bridge/results.md)
