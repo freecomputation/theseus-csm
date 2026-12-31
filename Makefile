@@ -31,3 +31,7 @@ kernel-switch: integration-test
 native-switch: integration-test
 	cd integration && python3 -u kernel.py --native
 	cd integration && env KERNEL="$$KERNEL_NEXT" KERNEL_NEXT="$$KERNEL" python3 -u kernel.py --native --cores 2
+
+.PHONY: cross-kernel
+cross-kernel: integration-test
+	cd integration && python3 -u cross.py
