@@ -105,12 +105,15 @@ class VM:
             raise RuntimeError("partial attach")
 
     def detach(self):
+        status = self.send({"Op":"drain"})
+        if status != {"ok":"drained"}:
+            raise RuntimeError(("nvme drain failed", status))
         self.deleted.clear()
         for name in ["disk", "ram"]:
             self.qmp("device_del", id=name)
-        deadline = time.monotonic()+30
-        while not {"disk", "ram"}.issubset(self.deleted):
-            self.receive(deadline)
+            deadline = time.monotonic()+30
+            while name not in self.deleted:
+                self.receive(deadline)
         if self.resources():
             raise RuntimeError("source still has pci devices")
         self.qmp("blockdev-del", **{"node-name":"store"})

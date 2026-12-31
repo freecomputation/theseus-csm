@@ -17,6 +17,7 @@ import (
 )
 
 const pci = "/sys/bus/pci/devices/0000:00:05.0/"
+const nvmePCI = "/sys/bus/pci/devices/0000:00:06.0/"
 const disk = "/dev/nvme0n1"
 const bar = pci + "resource2"
 
@@ -50,6 +51,15 @@ func wait(fn func() bool) error {
 	return nil
 }
 
+func absent(paths ...string) bool {
+	for _, path := range paths {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			return false
+		}
+	}
+	return true
+}
+
 func (a *agent) run(c command) (any, error) {
 	if c.Boot != a.boot {
 		return nil, errors.New("wrong boot")
@@ -57,8 +67,25 @@ func (a *agent) run(c command) (any, error) {
 	switch c.Op {
 	case "invalid", "load", "switch":
 		return a.kernel(c)
+	case "drain":
+		// All command-scoped descriptors have closed. Finish NVMe teardown
+		// before the monitor removes its PCI function or reuses the slot.
+		if a.granted {
+			return nil, errors.New("active grant")
+		}
+		if read("/sys/class/nvme/nvme0/serial") != "csm3" {
+			return nil, errors.New("unexpected controller")
+		}
+		if err := os.WriteFile(nvmePCI+"driver/unbind", []byte("0000:00:06.0"), 0); err != nil {
+			return nil, err
+		}
+		err := wait(func() bool { return absent(disk, "/sys/class/nvme/nvme0", "/sys/block/nvme0n1") })
+		return "drained", err
 	case "probe":
 		err := wait(func() bool {
+			if !absent(pci, nvmePCI, "/sys/class/nvme/nvme0") {
+				return false
+			}
 			for _, path := range []string{bar, disk} {
 				f, e := os.OpenFile(path, os.O_RDWR, 0)
 				if e == nil {
@@ -83,7 +110,7 @@ func (a *agent) run(c command) (any, error) {
 			return nil, link.ErrStale
 		}
 		if err := wait(func() bool {
-			return read(pci+"vendor") == "0x1af4" && read(pci+"device") == "0x1110" && read("/sys/class/nvme/nvme0/serial") == "csm3" && read("/sys/block/nvme0n1/size") == "16384"
+			return read(pci+"vendor") == "0x1af4" && read(pci+"device") == "0x1110" && read("/sys/class/nvme/nvme0/serial") == "csm3" && read("/sys/class/nvme/nvme0/state") == "live" && read("/sys/block/nvme0n1/size") == "16384"
 		}); err != nil {
 			return nil, err
 		}

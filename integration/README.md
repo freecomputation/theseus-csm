@@ -66,7 +66,8 @@ follows this order:
    driver from v1 to v2 after the first sector and flush. then publish the
    same record to the inactive shared page. close guest descriptors and
    unmap the bar before responding.
-4. remove both devices. require qmp deletion events, a cleared pci
+4. unbind the guest nvme driver and wait for its namespace to disappear.
+   remove the two devices sequentially. require qmp deletion events, a cleared pci
    inventory, release of the backing objects and failed guest opens of
    both former paths. reject a replay of the old step.
 5. compare both new records with a separately paced ccm reference before
