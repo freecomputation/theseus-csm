@@ -13,6 +13,9 @@ import (
 const fileLoad = 320
 
 func (a *agent) kernel(c command) (any, error) {
+	if a.task != nil {
+		return nil, errors.New("native process active")
+	}
 	if a.granted {
 		return nil, errors.New("active grant")
 	}

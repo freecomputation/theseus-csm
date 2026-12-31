@@ -26,3 +26,8 @@ handoff: integration-test
 kernel-switch: integration-test
 	cd integration && python3 -u kernel.py
 	cd integration && python3 -u kernel.py --rolling --cores 2
+
+.PHONY: native-switch
+native-switch: integration-test
+	cd integration && python3 -u kernel.py --native
+	cd integration && env KERNEL="$$KERNEL_NEXT" KERNEL_NEXT="$$KERNEL" python3 -u kernel.py --native --cores 2

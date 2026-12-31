@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"syscall"
 	"time"
@@ -22,10 +23,12 @@ const disk = "/dev/nvme0n1"
 const bar = pci + "resource2"
 
 type command struct {
+	Receipt, Challenge        string
 	Op, Parent, Boot          string
 	Epoch, Generation, Budget uint64
 }
 type agent struct {
+	task    *exec.Cmd
 	boot    string
 	loaded  bool
 	program ccm.Program
@@ -65,6 +68,8 @@ func (a *agent) run(c command) (any, error) {
 		return nil, errors.New("wrong boot")
 	}
 	switch c.Op {
+	case "start", "dump", "restore", "finish":
+		return a.native(c)
 	case "invalid", "load", "switch":
 		return a.kernel(c)
 	case "drain":
@@ -105,7 +110,7 @@ func (a *agent) run(c command) (any, error) {
 		}
 		a.granted = false
 		return "released", nil
-	case "grant":
+	case "grant", "inspect":
 		if a.granted || c.Epoch <= a.epoch || c.Budget == 0 || c.Budget > 10000000 {
 			return nil, link.ErrStale
 		}
@@ -173,6 +178,9 @@ func (a *agent) run(c command) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.Op == "inspect" {
+		return p.Digest(), nil
+	}
 	if c.Op == "grant" {
 		a.epoch = c.Epoch
 		a.grant = c
@@ -222,6 +230,7 @@ func main() {
 	for _, m := range []struct{ fs, path string }{{"proc", "/proc"}, {"sysfs", "/sys"}, {"devtmpfs", "/dev"}} {
 		check(syscall.Mount(m.fs, m.path, m.fs, 0, ""))
 	}
+	check(initNative())
 	code, err := os.ReadFile("/program")
 	check(err)
 	program, err := ccm.Decode(code)

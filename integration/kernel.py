@@ -36,6 +36,8 @@ def await_transition(vm, target, deadline):
 
 
 class Replacement(Trial):
+    native = None
+
     def execute(self, cores, rolling):
         old = release(os.environ["KERNEL"])
         new = release(os.environ["KERNEL_NEXT"])
@@ -64,6 +66,8 @@ class Replacement(Trial):
         call(main, "release", **grant)
         print("rejected unstaged switch, malformed image, double load and active-grant switch")
         self.advance(main, 777, retain=not rolling)
+        if self.native:
+            self.native.checkpoint(self,main)
         if rolling:
             self.attach(peer)
         expected = set() if rolling else {"ram", "disk"}
@@ -112,6 +116,8 @@ class Replacement(Trial):
         print("parent and memory-only payload unchanged; prior boot rejected")
         if rolling:
             self.detach()
+        if self.native:
+            self.native.resume(main)
         self.advance(main, 10000)
         self.check_pair()
         final = self.page[88:224]
@@ -137,6 +143,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--rolling",action="store_true")
     parser.add_argument("--cores",type=int,choices=(1,2,4),default=1)
+    parser.add_argument("--native",action="store_true")
     args=parser.parse_args()
+    if args.rolling and args.native:
+        parser.error("native restore requires the same ccm parent across direct kexec")
     with tempfile.TemporaryDirectory() as tmp:
-        Replacement(Path(tmp).resolve(),YIELD_PROGRAM if args.rolling else PROGRAM).run_switch(args.cores,args.rolling)
+        trial=Replacement(Path(tmp).resolve(),YIELD_PROGRAM if args.rolling else PROGRAM)
+        if args.native:
+            from process import Native
+            trial.native=Native(trial.root)
+        trial.run_switch(args.cores,args.rolling)
