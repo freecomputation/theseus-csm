@@ -14,11 +14,14 @@ import (
 	ccm "github.com/freecomputation/theseus-ccm"
 	"github.com/freecomputation/theseus-csm/block"
 	link "github.com/freecomputation/theseus-csm/integration"
+	"github.com/freecomputation/theseus-csm/integration/continuation"
 )
 
 const size = link.PageSize
 
 func offset(g int) uint64 { return uint64(g+1) << 20 }
+
+var task string // set only by the native guest build
 
 var wrong = errors.New("wrong owner")
 
@@ -57,8 +60,12 @@ func step(program ccm.Program, g int, digest string) (string, error) {
 		return "", e
 	}
 	defer d.Close()
+	length := 3 * size
+	if task != "" {
+		length += continuation.Size
+	}
 	read := func(i int) ([]byte, error) {
-		return d.Do(block.Request{Op: block.Read, Offset: offset(i), Length: 3 * size}, nil)
+		return d.Do(block.Request{Op: block.Read, Offset: offset(i), Length: uint32(length)}, nil)
 	}
 	tail, e := read(g + 1)
 	if e != nil {
@@ -71,9 +78,18 @@ func step(program ccm.Program, g int, digest string) (string, error) {
 	if e != nil {
 		return "", e
 	}
+	frame := raw[3*size:]
+	raw = raw[:3*size]
 	p, e := validate(program, raw, g, digest)
 	if e != nil {
 		return "", e
+	}
+	if task != "" {
+		if e = continuation.Check(raw[2*size:], frame, g); e != nil {
+			return "", e
+		}
+	} else if string(raw[2*size+320:2*size+328]) == "CSMTASK1" {
+		return "", continuation.ErrFrame
 	}
 	budget := uint64(777)
 	if g+1 == rounds {
@@ -87,15 +103,22 @@ func step(program ccm.Program, g int, digest string) (string, error) {
 	if e != nil {
 		return "", e
 	}
+	if task != "" {
+		frame, e = continuation.Resume(task, "/tmp", raw[2*size:], image, frame, g)
+		if e != nil {
+			return "", e
+		}
+	}
 	sum := sha256.Sum256(image)
 	copy(q[56:88], sum[:])
-	data := make([]byte, 3*size)
+	data := make([]byte, length)
 	copy(data, q[:])
 	copy(data[size:], q[:])
 	copy(data[2*size:], image)
+	copy(data[3*size:], frame)
 	var swap error
 	swapped := false
-	_, e = d.Do(block.Request{Op: block.Write, Offset: offset(g + 1), Length: 3 * size, Data: data}, func() {
+	_, e = d.Do(block.Request{Op: block.Write, Offset: offset(g + 1), Length: uint32(length), Data: data}, func() {
 		if !swapped {
 			swapped = true
 			swap = d.Swap("/bin/driver-v2", "v2")

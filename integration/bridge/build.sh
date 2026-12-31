@@ -4,12 +4,18 @@ d=$1
 : "${BASE:?netbsd base set}" "${MAKEFS:?nbmakefs}" "${BUSYBOX:?static busybox}"
 export GOARCH=amd64 CGO_ENABLED=0
 go build -o "$d/ccm" github.com/freecomputation/theseus-ccm/cmd/theseus-ccm
+flags=
+if [ "${2:-}" = native ]; then
+ sh continuation/elf/build.sh "$d"
+ flags="-X main.task=/task"
+fi
 for GOOS in linux netbsd; do
  export GOOS
  root=$d/$GOOS
  mkdir -p "$root/bin" "$root/sbin" "$root/dev" "$root/tmp" "$root/etc" "$root/var/run" "$root/proc" "$root/sys"
  cp "$d/program" "$root/program"
- go build -o "$root/bridge" ./bridge
+ if [ -n "$flags" ]; then cp "$d/task-$GOOS" "$root/task"; fi
+ go build -ldflags "$flags" -o "$root/bridge" ./bridge
  for v in v1 v2; do
   go build -ldflags "-X main.version=$v" -o "$root/bin/driver-$v" github.com/freecomputation/theseus-csm/cmd/block-driver
  done

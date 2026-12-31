@@ -35,3 +35,7 @@ native-switch: integration-test
 .PHONY: cross-kernel
 cross-kernel: integration-test
 	cd integration && python3 -u cross.py
+
+.PHONY: continuation
+continuation: integration-test
+	cd integration && python3 -u cross.py --native
