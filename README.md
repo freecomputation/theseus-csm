@@ -3,6 +3,16 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+## milestone 5 · native process checkpoint and restore
+
+[run the experiment](integration/native/README.md) · [results and logs](integration/native/results.md)
+
+`make native-switch` uses criu to checkpoint a native c parent and
+busybox cat child before a guest kernel change. the successor validates
+the source boot and theseus-ccm generation before restoring the tree.
+the test checks private memory fingerprints, process ids, file offsets
+and pipe output across a pause in execution.
+
 ## milestone 4 · in-place guest kernel replacement
 
 [results and serial logs](integration/kernel-results.md)
