@@ -225,3 +225,89 @@ func TestBlockQueue(t *testing.T) {
 	}
 	t.Logf("66 ordered replies including one range error, %d swaps", swaps)
 }
+
+func TestBlockExternalSwap(t *testing.T) {
+	d, _ := device(t, false)
+	const count = 8
+	const length = 4096
+	paused, resume := make(chan struct{}), make(chan struct{})
+	results := make(chan error, count)
+	write := func(i int, hook func()) {
+		_, e := d.Do(block.Request{Op: block.Write, Handle: uint64(i), Offset: uint64(i * length), Length: length, Data: pattern(length, byte(i))}, hook)
+		results <- e
+	}
+	once := false
+	go write(0, func() {
+		if !once {
+			once = true
+			close(paused)
+			<-resume
+		}
+	})
+	select {
+	case <-paused:
+	case e := <-results:
+		t.Fatalf("write finished before handoff: %v", e)
+	}
+	for i := 1; i < count; i++ {
+		go write(i, nil)
+	}
+	snapshot := d.Status()
+	snapshot.Pending.Data[0] ^= 255
+	if snapshot.Done != 512 || d.Status().Pending.Data[0] != 0 {
+		close(resume)
+		t.Fatal("cursor or payload alias")
+	}
+	err := swap(d)
+	close(resume)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < count; i++ {
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < count; i++ {
+		data, err := d.Do(block.Request{Op: block.Read, Offset: uint64(i * length), Length: length}, nil)
+		if err != nil || !bytes.Equal(data, pattern(length, byte(i))) {
+			t.Fatal(i, err)
+		}
+	}
+	s := d.Status()
+	if s.Completed != 2*count || s.WrittenBytes != count*length || s.ReadBytes != s.WrittenBytes {
+		t.Fatal(s)
+	}
+}
+
+func TestBlockBounds(t *testing.T) {
+	d, _ := device(t, false)
+	before := d.Status()
+	for _, r := range []block.Request{
+		{Op: block.Read, Length: 511}, {Op: block.Read, Length: 512, Offset: 1},
+		{Op: block.Read, Length: 512, Offset: ^uint64(511)},
+		{Op: block.Read, Length: block.MaxRequest + 512},
+		{Op: block.Write, Length: 512, Data: make([]byte, 511)},
+		{Op: block.Flush, Offset: 1}, {Op: 77, Length: 512},
+	} {
+		if _, e := d.Do(r, nil); !errors.Is(e, block.ErrInvalid) {
+			t.Fatal(r, e)
+		}
+	}
+	if !reflect.DeepEqual(before, d.Status()) {
+		t.Fatal("bad request changed state")
+	}
+	var h [28]byte
+	binary.BigEndian.PutUint32(h[:], block.RequestMagic)
+	binary.BigEndian.PutUint32(h[4:], block.Write)
+	binary.BigEndian.PutUint32(h[24:], 512)
+	if e := d.Serve(stream{bytes.NewReader(append(h[:], 1)), io.Discard}, nil); !errors.Is(e, io.ErrUnexpectedEOF) {
+		t.Fatal(e)
+	}
+	if !reflect.DeepEqual(before, d.Status()) {
+		t.Fatal("truncated frame changed state")
+	}
+	if _, err := d.Do(block.Request{Op: block.Read, Length: 512, Offset: capacity - 512}, nil); err != nil {
+		t.Fatal(err)
+	}
+}

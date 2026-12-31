@@ -3,6 +3,15 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+## milestone 2 · live virtual block driver replacement
+
+[block](block/README.md) switches a user-space driver during a single
+outstanding read or write. the replacement inherits the same open backing
+store and resumes at the next sector with the original request handle.
+the linux test uses direct i/o through /dev/nbd0. the netbsd test drives
+the same portable implementation against a virtual nvme disk. guest
+kernels and their underlying drivers stay loaded.
+
 ## milestone 1 · live service replacement
 
 verified on netbsd 11.1 and linux amd64 in three qemu guests. [test results and logs](tests/results.md)
@@ -85,15 +94,45 @@ no kernel, device or supervisor is replaced in this milestone.
 ## verification
 
 `make test` builds both versions and runs the integration suite on a host
-with unix sockets and /bin/sh. for two isolated linux guests on linux/amd64,
-provide qemu-system-x86_64, timeout, a linux kernel with built-in initramfs,
-serial console, devtmpfs and unix sockets, and static busybox with cpio,
-mount, uname, sh and poweroff.
+with unix sockets and /bin/sh. [milestone 1 results](tests/results.md)
+record the original service-only trials. both vm runners now include the
+block suite and create a separate disposable 8 mib qemu nvme disk.
+they need qemu-system-x86_64 with tcg, timeout, truncate and python 3.
+the host checks the disk image after guest shutdown. no physical disk
+or host nbd device is used.
+
+### linux amd64
+
+run on linux amd64 with a kernel that includes serial console, initramfs,
+sysfs, devtmpfs, unix sockets and nvme. supply its matching standalone
+nbd module (.ko or .ko.xz, with xz installed for the latter) and static
+busybox with cpio, mount, insmod, uname, sh and poweroff. the runner
+boots separate one- and four-vcpu guests.
 
 ```sh
-KERNEL=/path/to/vmlinuz BUSYBOX=/path/to/busybox sh tests/vm.sh
+KERNEL=/path/to/vmlinuz BUSYBOX=/path/to/busybox \
+NBD_MODULE=/path/to/nbd.ko.xz sh tests/vm.sh
 ```
 
-the runner builds a temporary initramfs and boots separate one- and
-four-vcpu guests under tcg, without a disk or network adapter. it requires
-an explicit pass from each guest. see [milestone 1 results](tests/results.md).
+### netbsd amd64
+
+the netbsd 11.1 runner needs an extracted base set, nbmakefs and a boot
+iso with a generic kernel at /netbsd. the tested grub bios iso uses
+this embedded configuration with serial, bsd and iso9660 support:
+
+```
+serial --unit=0 --speed=115200
+terminal_input serial
+terminal_output serial
+knetbsd --serial=com0,115200 --root=sd0a (cd)/netbsd
+boot
+```
+
+```sh
+BASE=/path/to/extracted-base BOOT_ISO=/path/to/boot.iso \
+MAKEFS=/path/to/nbmakefs sh tests/netbsd-vm.sh
+```
+
+keep CSM_TEST_DISK and CSM_TEST_INIT unset outside the disposable guests.
+the vm tests write to a marked scratch disk. ordinary local tests use
+temporary files.
