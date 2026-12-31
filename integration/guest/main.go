@@ -21,10 +21,12 @@ const disk = "/dev/nvme0n1"
 const bar = pci + "resource2"
 
 type command struct {
-	Op, Parent                string
+	Op, Parent, Boot          string
 	Epoch, Generation, Budget uint64
 }
 type agent struct {
+	boot    string
+	loaded  bool
 	program ccm.Program
 	epoch   uint64
 	granted bool
@@ -49,7 +51,12 @@ func wait(fn func() bool) error {
 }
 
 func (a *agent) run(c command) (any, error) {
+	if c.Boot != a.boot {
+		return nil, errors.New("wrong boot")
+	}
 	switch c.Op {
+	case "invalid", "load", "switch":
+		return a.kernel(c)
 	case "probe":
 		err := wait(func() bool {
 			for _, path := range []string{bar, disk} {
@@ -125,12 +132,11 @@ func (a *agent) run(c command) (any, error) {
 		return nil, err
 	}
 	defer d.Close()
-	slot := int(c.Generation%2) * link.PageSize
-	var p link.Page
-	copy(p[:], region[slot:slot+link.PageSize])
-	if p.Generation() != c.Generation || c.Epoch <= p.Epoch() {
-		return nil, link.ErrStale
+	p, err := link.Current(region, c.Generation, c.Epoch)
+	if err != nil {
+		return nil, err
 	}
+	slot := p.Slot()
 	mirror, err := d.Do(block.Request{Op: block.Read, Offset: uint64(link.DiskBase + slot), Length: link.PageSize}, nil)
 	if err != nil {
 		return nil, err
@@ -193,11 +199,11 @@ func main() {
 	check(err)
 	program, err := ccm.Decode(code)
 	check(err)
-	a := agent{program: program}
+	a := agent{program: program, boot: read("/proc/sys/kernel/random/boot_id")}
 	var port *os.File
 	check(wait(func() bool { port, err = os.OpenFile("/dev/vport0p1", os.O_RDWR, 0); return err == nil }))
 	in, out := json.NewDecoder(port), json.NewEncoder(port)
-	check(out.Encode(map[string]string{"boot": read("/proc/sys/kernel/random/boot_id"), "kernel": read("/proc/sys/kernel/osrelease")}))
+	check(out.Encode(map[string]string{"boot": a.boot, "cmdline": read("/proc/cmdline"), "kernel": read("/proc/sys/kernel/osrelease")}))
 	for {
 		var c command
 		check(in.Decode(&c))

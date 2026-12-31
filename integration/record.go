@@ -59,3 +59,21 @@ func (p *Page) Next(program ccm.Program, disk, payload []byte, parent string, ep
 	copy(q[88:], checkpoint[:])
 	return q, nil
 }
+
+// Current refuses to roll back to an older slot after the guest's volatile
+// epoch has reset. A newer page blocks an older grant even if its disk
+// mirror is damaged. The controller must resolve that ambiguity.
+func Current(region []byte, generation, epoch uint64) (Page, error) {
+	if len(region) < Payload {
+		return Page{}, ErrMismatch
+	}
+	slot := int(generation%2) * PageSize
+	var p, other Page
+	copy(p[:], region[slot:slot+PageSize])
+	off := PageSize - slot
+	copy(other[:], region[off:off+PageSize])
+	if p.Generation() != generation || epoch <= p.Epoch() || other.Generation() > generation {
+		return Page{}, ErrStale
+	}
+	return p, nil
+}

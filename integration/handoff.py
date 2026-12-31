@@ -144,8 +144,10 @@ class Trial:
         self.detach()
         print("duplicate grant and concurrent attachment rejected; generation remains 0", flush=True)
 
-    def advance(self, target, budget, crash=False):
-        self.attach(target)
+    def advance(self, target, budget, crash=False, retain=False):
+        if self.owner is None:
+            self.attach(target)
+        require(self.owner is target, "not current owner")
         self.epoch += 1
         parent = sha256(self.page)
         grant = dict(Epoch=self.epoch, Generation=self.gen, Parent=parent.hexdigest(), Budget=budget)
@@ -176,7 +178,10 @@ class Trial:
             print("killed", target.name, "after disk flush; unpaired generation rejected", self.gen+1, flush=True)
             return
         reject(target, "step", STALE, grant)
-        self.detach()
+        if retain:
+            self.check_pair()
+        else:
+            self.detach()
         # Only the independent reference advances here. Guest output is never
         # copied into a successor or used as reference input.
         ref = self.root/"paced"

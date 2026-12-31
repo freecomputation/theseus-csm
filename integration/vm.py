@@ -25,7 +25,7 @@ class Lines:
 
 
 class VM:
-    def __init__(self, root, name, cores):
+    def __init__(self, root, name, cores, upgrade=False):
         self.name = name
         self.root = Path(root)
         path = str(self.root/name)
@@ -36,12 +36,15 @@ class VM:
         self.channel = Lines(self.rx)
         self.log = path+".log"
         self.deleted = set()
+        self.resets = 0
+        initrd = "transition" if upgrade else "initrd"
+        extra = " csm_transition=enabled loglevel=7" if upgrade else ""
         cmd = [os.environ.get("QEMU", "qemu-system-x86_64"), "-accel", "tcg",
-               "-cpu", "max", "-smp", str(cores), "-m", "256M", "-nodefaults",
+               "-cpu", "max", "-smp", str(cores), "-m", "512M" if upgrade else "256M", "-nodefaults",
                "-nic", "none", "-display", "none", "-no-reboot", "-qmp", "stdio",
                "-serial", "file:"+self.log, "-kernel", os.environ["KERNEL"],
-               "-initrd", str(self.root/"initrd"), "-append",
-               "console=ttyS0 quiet panic=-1 random.trust_cpu=on",
+               "-initrd", str(self.root/initrd), "-append",
+               "console=ttyS0 quiet panic=-1 random.trust_cpu=on"+extra,
                "-device", "virtio-serial-pci,addr=03.0",
                "-chardev", "pipe,id=control,path="+path,
                "-device", "virtserialport,chardev=control,name=csm.control"]
@@ -58,14 +61,19 @@ class VM:
             raise RuntimeError(self.ready)
         print("boot", self.name, self.ready, flush=True)
 
-    def send(self, request):
-        raw = json.dumps(request).encode()+b"\n"
+    def post(self, request):
+        raw = json.dumps({"Boot":self.ready["boot"], **request}).encode()+b"\n"
         if os.write(self.tx, raw) != len(raw):
             raise IOError("short command")
+
+    def send(self, request):
+        self.post(request)
         return self.channel.read(time.monotonic()+40)
 
     def receive(self, deadline):
         msg = self.monitor.read(deadline)
+        if msg.get("event") == "RESET":
+            self.resets += 1
         if msg.get("event") == "DEVICE_DELETED":
             self.deleted.add(msg["data"].get("device"))
         return msg

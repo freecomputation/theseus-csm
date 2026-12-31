@@ -2,6 +2,7 @@ package integration
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"testing"
 
@@ -60,5 +61,25 @@ func TestCheckpoint(t *testing.T) {
 	}
 	if _, e := final.Next(program, final[:], payload, final.Digest(), 4, 1); !errors.Is(e, ErrStale) {
 		t.Fatal(e)
+	}
+}
+
+func TestColdReaderCannotSelectOldSlot(t *testing.T) {
+	for i := uint64(1); i <= 4; i++ {
+		region := make([]byte, Payload)
+		for _, g := range []uint64{i - 1, i} {
+			slot := int(g%2) * PageSize
+			binary.BigEndian.PutUint64(region[slot+8:], g)
+			binary.BigEndian.PutUint64(region[slot+16:], g+1)
+		}
+		if _, err := Current(region, i-1, i+8); !errors.Is(err, ErrStale) {
+			t.Fatal("rollback", i, err)
+		}
+		if _, err := Current(region, i, i+1); !errors.Is(err, ErrStale) {
+			t.Fatal("old epoch", i, err)
+		}
+		if _, err := Current(region, i, i+2); err != nil {
+			t.Fatal(i, err)
+		}
 	}
 }
