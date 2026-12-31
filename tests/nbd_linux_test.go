@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"os"
+	"runtime"
 	"strconv"
 	"syscall"
 	"testing"
@@ -31,10 +32,38 @@ func ioctl(fd, cmd, arg uintptr) error {
 	return nil
 }
 
+// NBD_DO_IT is a long-lived interruptible ioctl. Keep Go's asynchronous
+// preemption signal and child exits off this one control thread while
+// replacing processes. Restore the original mask before releasing it.
+func runNBD(fd uintptr) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	mask := uint64(1<<(syscall.SIGURG-1) | 1<<(syscall.SIGCHLD-1))
+	var old uint64
+	_, _, e := syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, 0, uintptr(unsafe.Pointer(&mask)), uintptr(unsafe.Pointer(&old)), 8, 0, 0)
+	if e != 0 {
+		return e
+	}
+	err := ioctl(fd, doIt, 0)
+	_, _, e = syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, 2, uintptr(unsafe.Pointer(&old)), 0, 8, 0, 0)
+	if e != 0 {
+		return e
+	}
+	return err
+}
+
 func TestKernelNBD(t *testing.T) {
 	if os.Getenv("CSM_TEST_DISK") != "/dev/nvme0n1" || os.Getenv("CSM_TEST_INIT") != "isolated" {
 		t.Skip("requires disposable linux vm")
 	}
+	for i := 0; i < 5; i++ {
+		if !t.Run(strconv.Itoa(i), kernelTrial) {
+			break
+		}
+	}
+}
+
+func kernelTrial(t *testing.T) {
 	d, disk := device(t, true)
 	const off = 128 << 10
 	const size = 16384
@@ -83,7 +112,7 @@ func TestKernelNBD(t *testing.T) {
 		})
 	}()
 	stopped := make(chan error, 1)
-	go func() { stopped <- ioctl(fd, doIt, 0) }()
+	go func() { stopped <- runNBD(fd) }()
 	defer func() {
 		if err := ioctl(fd, disconnect, 0); err != nil {
 			t.Error("disconnect", err)
@@ -109,7 +138,8 @@ func TestKernelNBD(t *testing.T) {
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		b, e := os.ReadFile("/sys/block/nbd0/size")
-		if e == nil && string(bytes.TrimSpace(b)) == strconv.Itoa(capacity/512) {
+		pid, _ := os.ReadFile("/sys/block/nbd0/pid")
+		if len(bytes.TrimSpace(pid)) > 0 && e == nil && string(bytes.TrimSpace(b)) == strconv.Itoa(capacity/512) {
 			break
 		}
 		if time.Now().After(deadline) {
