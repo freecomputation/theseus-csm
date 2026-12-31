@@ -1,0 +1,18 @@
+boot a {'boot': '5e5607d6-6b98-4fe9-a283-354c914f2318', 'kernel': '6.12.117+deb13-cloud-amd64'}
+boot b {'boot': 'dca97bcb-3dea-49f3-833a-7f1b852408c3', 'kernel': '6.12.117+deb13-cloud-amd64'}
+rejected corrupt disk before execution
+rejected corrupt pages before execution
+fenced a pci=absent paths=absent replay=rejected
+duplicate grant and concurrent attachment rejected; generation remains 0
+fenced a pci=absent paths=absent replay=rejected
+commit a epoch 4 generation 1 steps 777 driver=v1->v2
+fenced b pci=absent paths=absent replay=rejected
+commit b epoch 5 generation 2 steps 1288 driver=v1->v2
+fenced a pci=absent paths=absent replay=rejected
+commit a epoch 6 generation 3 steps 2181 driver=v1->v2
+fenced b pci=absent paths=absent replay=rejected
+commit b epoch 7 generation 4 steps 2304 driver=v1->v2
+killed a after disk flush; unpaired generation rejected 5
+fenced b pci=absent paths=absent replay=rejected
+commit b epoch 9 generation 5 steps 4003 driver=v1->v2
+pass: 136/136 bytes match uninterrupted ccm, sha256 befc3695521865dfa11abb92ce3e08f4f8e02f72a3e587d4f26202472fa6e038

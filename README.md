@@ -5,6 +5,8 @@ continuous systems machine is the operating system counterpart to
 
 ## milestone 3 · memory and device ownership between kernels
 
+[trial results and logs](integration/results.md)
+
 [the integration experiment](integration/README.md) moves an ivshmem
 region and virtual nvme disk between two live linux kernel instances.
 each guest executes the actual theseus-ccm evaluator and switches the
