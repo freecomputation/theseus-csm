@@ -5,6 +5,8 @@ continuous systems machine is the operating system counterpart to
 
 ## milestone 4 · in-place guest kernel replacement
 
+[results and serial logs](integration/kernel-results.md)
+
 [the kernel experiment](integration/kernel.md) uses linux kexec inside
 a disposable vm. in direct mode, the successor restores ccm from the same
 attached shared memory and nvme disk. in rolling mode, a peer advances

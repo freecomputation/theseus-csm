@@ -1,0 +1,52 @@
+boot primary {'boot': 'fdc13cc4-4bb9-4343-b4cb-6633be7513be', 'cmdline': 'console=ttyS0 quiet panic=-1 random.trust_cpu=on csm_transition=enabled loglevel=7', 'kernel': '6.12.107+deb13-cloud-amd64'}
+boot peer {'boot': 'f6748841-9839-46e3-a076-e02272dca63c', 'cmdline': 'console=ttyS0 quiet panic=-1 random.trust_cpu=on', 'kernel': '6.12.107+deb13-cloud-amd64'}
+mode rolling vcpus 2 qemu pid 1141
+rejected unstaged switch, malformed image, double load and active-grant switch
+fenced primary pci=absent paths=absent replay=rejected
+commit primary epoch 2 generation 1 steps 3 driver=v1->v2
+kernel transition observed
+commit peer epoch 3 generation 2 steps 35 driver=v1->v2
+commit peer epoch 4 generation 3 steps 67 driver=v1->v2
+commit peer epoch 5 generation 4 steps 99 driver=v1->v2
+commit peer epoch 6 generation 5 steps 131 driver=v1->v2
+commit peer epoch 7 generation 6 steps 163 driver=v1->v2
+commit peer epoch 8 generation 7 steps 195 driver=v1->v2
+commit peer epoch 9 generation 8 steps 227 driver=v1->v2
+commit peer epoch 10 generation 9 steps 259 driver=v1->v2
+commit peer epoch 11 generation 10 steps 291 driver=v1->v2
+commit peer epoch 12 generation 11 steps 323 driver=v1->v2
+commit peer epoch 13 generation 12 steps 355 driver=v1->v2
+commit peer epoch 14 generation 13 steps 387 driver=v1->v2
+commit peer epoch 15 generation 14 steps 419 driver=v1->v2
+commit peer epoch 16 generation 15 steps 451 driver=v1->v2
+commit peer epoch 17 generation 16 steps 483 driver=v1->v2
+commit peer epoch 18 generation 17 steps 515 driver=v1->v2
+commit peer epoch 19 generation 18 steps 547 driver=v1->v2
+commit peer epoch 20 generation 19 steps 579 driver=v1->v2
+commit peer epoch 21 generation 20 steps 611 driver=v1->v2
+commit peer epoch 22 generation 21 steps 643 driver=v1->v2
+commit peer epoch 23 generation 22 steps 675 driver=v1->v2
+commit peer epoch 24 generation 23 steps 707 driver=v1->v2
+commit peer epoch 25 generation 24 steps 739 driver=v1->v2
+commit peer epoch 26 generation 25 steps 771 driver=v1->v2
+commit peer epoch 27 generation 26 steps 803 driver=v1->v2
+commit peer epoch 28 generation 27 steps 835 driver=v1->v2
+commit peer epoch 29 generation 28 steps 867 driver=v1->v2
+commit peer epoch 30 generation 29 steps 899 driver=v1->v2
+commit peer epoch 31 generation 30 steps 931 driver=v1->v2
+commit peer epoch 32 generation 31 steps 963 driver=v1->v2
+commit peer epoch 33 generation 32 steps 995 driver=v1->v2
+commit peer epoch 34 generation 33 steps 1027 driver=v1->v2
+commit peer epoch 35 generation 34 steps 1059 driver=v1->v2
+commit peer epoch 36 generation 35 steps 1091 driver=v1->v2
+peer completed 33 commits before primary ready, first +1.524s last +20.941s
+successor {'boot': '3dc6d260-be1a-4be9-9d9a-05581d151bf1', 'cmdline': 'console=ttyS0 loglevel=7 panic=-1 random.trust_cpu=on csm_from=fdc13cc4-4bb9-4343-b4cb-6633be7513be', 'kernel': '6.12.117+deb13-cloud-amd64'} qemu pid 1141 machine resets 0
+switch request to successor ready 21.376s
+parent and memory-only payload unchanged; prior boot rejected
+fenced peer pci=absent paths=absent replay=rejected
+fenced primary pci=absent paths=absent replay=rejected
+commit primary epoch 37 generation 36 steps 4004 driver=v1->v2
+pass: 136/136 bytes match continuous ccm, sha256 269c9cd0a30e328c9cfda55d18976411545b56d31ed0df2d40a8a3696e9ff8a8
+serial [    0.000000] Linux version 6.12.107+deb13-cloud-amd64 (debian-kernel@lists.debian.org) (x86_64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 SMP PREEMPT_DYNAMIC Debian 6.12.107-1 (2026-08-29)
+serial [   20.554506] kexec_core: Starting new kernel
+serial [    0.000000] Linux version 6.12.117+deb13-cloud-amd64 (debian-kernel@lists.debian.org) (x86_64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12)
