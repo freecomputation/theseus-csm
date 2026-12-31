@@ -13,3 +13,11 @@ test: all
 
 clean:
 	rm -rf bin
+
+.PHONY: integration-test handoff
+integration-test:
+	cd integration && go test -count=1 ./... && go vet ./...
+
+handoff: integration-test
+	cd integration && python3 -u handoff.py
+	cd integration && python3 -u handoff.py --yield-first

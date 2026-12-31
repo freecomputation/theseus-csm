@@ -3,6 +3,20 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+## milestone 3 · memory and device ownership between kernels
+
+[the integration experiment](integration/README.md) moves an ivshmem
+region and virtual nvme disk between two live linux kernel instances.
+each guest executes the actual theseus-ccm evaluator and switches the
+milestone 2 driver during checkpoint publication. the controller compares
+every accepted generation with a separately paced reference and every
+final checkpoint with a continuous run.
+
+run `make integration-test` for the record tests or `make handoff` for both
+vm trials after following the [setup instructions](integration/README.md#run).
+this uses one trusted host controller. it does not replace the host kernel
+or use replicated ccm ownership.
+
 ## milestone 2 · live virtual block driver replacement
 
 [block](block/README.md) switches a user-space driver during a single

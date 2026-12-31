@@ -72,7 +72,7 @@ func (a *agent) run(c command) (any, error) {
 		a.granted = false
 		return "released", nil
 	case "grant":
-		if a.granted || c.Epoch <= a.epoch {
+		if a.granted || c.Epoch <= a.epoch || c.Budget == 0 || c.Budget > 10000000 {
 			return nil, link.ErrStale
 		}
 		if err := wait(func() bool {
@@ -86,7 +86,7 @@ func (a *agent) run(c command) (any, error) {
 			}
 		}
 	case "step", "stage":
-		if !a.granted || c.Epoch != a.grant.Epoch || c.Generation != a.grant.Generation || c.Parent != a.grant.Parent {
+		if !a.granted || c.Epoch != a.grant.Epoch || c.Generation != a.grant.Generation || c.Parent != a.grant.Parent || c.Budget != a.grant.Budget {
 			return nil, link.ErrStale
 		}
 		// A grant permits one attempt, including ambiguous outcomes.
@@ -104,7 +104,18 @@ func (a *agent) run(c command) (any, error) {
 		return nil, err
 	}
 	defer syscall.Munmap(region)
-	f, err := os.OpenFile(disk, os.O_RDWR, 0)
+	// sysfs capacity can precede an openable namespace during hotplug.
+	// Retry only before issuing any device I/O, never after a partial write.
+	var f *os.File
+	var openErr error
+	err = wait(func() bool {
+		f, openErr = os.OpenFile(disk, os.O_RDWR, 0)
+		return openErr == nil || !(errors.Is(openErr, syscall.ENXIO) ||
+			errors.Is(openErr, syscall.ENODEV) || os.IsNotExist(openErr))
+	})
+	if openErr != nil {
+		return nil, openErr
+	}
 	if err != nil {
 		return nil, err
 	}
