@@ -1,0 +1,200 @@
+// Disposable Linux guest init. No host device paths are accepted.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+	"syscall"
+	"time"
+
+	ccm "github.com/freecomputation/theseus-ccm"
+	"github.com/freecomputation/theseus-csm/block"
+	link "github.com/freecomputation/theseus-csm/integration"
+)
+
+const pci = "/sys/bus/pci/devices/0000:00:05.0/"
+const disk = "/dev/nvme0n1"
+const bar = pci + "resource2"
+
+type command struct {
+	Op, Parent                string
+	Epoch, Generation, Budget uint64
+}
+type agent struct {
+	program ccm.Program
+	epoch   uint64
+	granted bool
+	grant   command
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+func read(path string) string { b, _ := os.ReadFile(path); return strings.TrimSpace(string(b)) }
+func wait(fn func() bool) error {
+	until := time.Now().Add(15 * time.Second)
+	for !fn() {
+		if time.Now().After(until) {
+			return errors.New("device transition timed out")
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	return nil
+}
+
+func (a *agent) run(c command) (any, error) {
+	switch c.Op {
+	case "probe":
+		err := wait(func() bool {
+			for _, path := range []string{bar, disk} {
+				f, e := os.OpenFile(path, os.O_RDWR, 0)
+				if e == nil {
+					f.Close()
+					return false
+				}
+				if !os.IsNotExist(e) {
+					return false
+				}
+			}
+			return true
+		})
+		return "both absent", err
+	case "release":
+		if !a.granted || a.grant.Epoch != c.Epoch {
+			return nil, link.ErrStale
+		}
+		a.granted = false
+		return "released", nil
+	case "grant":
+		if a.granted || c.Epoch <= a.epoch {
+			return nil, link.ErrStale
+		}
+		if err := wait(func() bool {
+			return read(pci+"vendor") == "0x1af4" && read(pci+"device") == "0x1110" && read("/sys/class/nvme/nvme0/serial") == "csm3" && read("/sys/block/nvme0n1/size") == "16384"
+		}); err != nil {
+			return nil, err
+		}
+		if read(pci+"enable") == "0" {
+			if e := os.WriteFile(pci+"enable", []byte("1"), 0); e != nil {
+				return nil, e
+			}
+		}
+	case "step", "stage":
+		if !a.granted || c.Epoch != a.grant.Epoch || c.Generation != a.grant.Generation || c.Parent != a.grant.Parent {
+			return nil, link.ErrStale
+		}
+		// A grant permits one attempt, including ambiguous outcomes.
+		a.granted = false
+	default:
+		return nil, errors.New("bad command")
+	}
+	mem, err := os.OpenFile(bar, os.O_RDWR, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer mem.Close()
+	region, err := syscall.Mmap(int(mem.Fd()), 0, 3*link.PageSize, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_SHARED)
+	if err != nil {
+		return nil, err
+	}
+	defer syscall.Munmap(region)
+	f, err := os.OpenFile(disk, os.O_RDWR, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	d, err := block.Open(f, 8<<20, "/driver-v1")
+	if err != nil {
+		return nil, err
+	}
+	defer d.Close()
+	slot := int(c.Generation%2) * link.PageSize
+	var p link.Page
+	copy(p[:], region[slot:slot+link.PageSize])
+	if p.Generation() != c.Generation || c.Epoch <= p.Epoch() {
+		return nil, link.ErrStale
+	}
+	mirror, err := d.Do(block.Request{Op: block.Read, Offset: uint64(link.DiskBase + slot), Length: link.PageSize}, nil)
+	if err != nil {
+		return nil, err
+	}
+	payload := region[link.Payload:]
+	s, err := p.Restore(a.program, mirror, payload, c.Parent)
+	if err != nil {
+		return nil, err
+	}
+	if c.Op == "grant" {
+		a.epoch = c.Epoch
+		a.grant = c
+		a.granted = true
+		return map[string]any{"steps": s.Steps(), "parent": p.Digest()}, nil
+	}
+	q, err := p.Next(a.program, mirror, payload, c.Parent, c.Epoch, c.Budget)
+	if err != nil {
+		return nil, err
+	}
+	// Exercise the milestone 2 driver handoff inside the journal write.
+	var swapErr error
+	swapped := false
+	_, err = d.Do(block.Request{Op: block.Write, Handle: c.Epoch, Offset: uint64(link.DiskBase + q.Slot()), Length: link.PageSize, Data: q[:]}, func() {
+		if !swapped {
+			swapped = true
+			swapErr = d.Swap("/driver-v2", "v2")
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	if swapErr != nil {
+		return nil, swapErr
+	}
+	if !swapped {
+		return nil, errors.New("missed driver swap")
+	}
+	if _, err = d.Do(block.Request{Op: block.Flush}, nil); err != nil {
+		return nil, err
+	}
+	if c.Op == "stage" {
+		return "disk only", nil
+	}
+	dst := region[q.Slot() : q.Slot()+link.PageSize]
+	copy(dst, q[:])
+	if !bytes.Equal(dst, q[:]) {
+		return nil, errors.New("mapping write failed")
+	}
+	return q.Digest(), nil
+}
+
+func main() {
+	if os.Getpid() != 1 {
+		panic("guest init only")
+	}
+	for _, m := range []struct{ fs, path string }{{"proc", "/proc"}, {"sysfs", "/sys"}, {"devtmpfs", "/dev"}} {
+		check(syscall.Mount(m.fs, m.path, m.fs, 0, ""))
+	}
+	code, err := os.ReadFile("/program")
+	check(err)
+	program, err := ccm.Decode(code)
+	check(err)
+	a := agent{program: program}
+	var port *os.File
+	check(wait(func() bool { port, err = os.OpenFile("/dev/vport0p1", os.O_RDWR, 0); return err == nil }))
+	in, out := json.NewDecoder(port), json.NewEncoder(port)
+	check(out.Encode(map[string]string{"boot": read("/proc/sys/kernel/random/boot_id"), "kernel": read("/proc/sys/kernel/osrelease")}))
+	for {
+		var c command
+		check(in.Decode(&c))
+		value, err := a.run(c)
+		if err != nil {
+			check(out.Encode(map[string]string{"error": fmt.Sprint(err)}))
+		} else {
+			check(out.Encode(map[string]any{"ok": value}))
+		}
+	}
+}
