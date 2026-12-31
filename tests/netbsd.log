@@ -1,0 +1,38 @@
+[   1.0000000] NetBSD 11.1 (GENERIC) #0: Mon Nov  2 16:34:32 UTC 2026
+=== RUN   TestLive
+    service_test.go:139: v1 pid=164 -> v2 pid=192 -> v1 pid=196, total=4294967297
+--- PASS: TestLive (3.45s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:20:58 fork/exec /tmp/TestRejectmissing691033455/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:20:58 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:20:58 failed state validation for v2: write |1: broken pipe
+=== RUN   TestReject/timeout
+2026/12/31 20:21:01 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:21:01 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:21:01 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:21:02 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (4.07s)
+    --- PASS: TestReject/missing (0.18s)
+    --- PASS: TestReject/crash (0.15s)
+    --- PASS: TestReject/malformed (0.15s)
+    --- PASS: TestReject/timeout (3.14s)
+    --- PASS: TestReject/wrong_version (0.15s)
+    --- PASS: TestReject/bad_schema (0.11s)
+    --- PASS: TestReject/corrupt_export (0.13s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.07s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (7.87s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.16s)
+PASS
+test-exit=0
+halt: halted by root
+[  27.9605244] acpi0: entering state S5

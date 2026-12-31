@@ -1,0 +1,76 @@
+guest vcpus=1
+Linux (none) 6.12.117+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64 GNU/Linux
+=== RUN   TestLive
+    service_test.go:139: v1 pid=143 -> v2 pid=148 -> v1 pid=152, total=4294967297
+--- PASS: TestLive (1.82s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:19:07 fork/exec /tmp/TestRejectmissing116759352/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:19:08 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:19:08 failed state validation for v2: invalid character 'b' looking for beginning of value
+=== RUN   TestReject/timeout
+2026/12/31 20:19:12 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:19:12 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:19:13 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:19:13 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (6.36s)
+    --- PASS: TestReject/missing (0.59s)
+    --- PASS: TestReject/crash (0.54s)
+    --- PASS: TestReject/malformed (0.34s)
+    --- PASS: TestReject/timeout (3.38s)
+    --- PASS: TestReject/wrong_version (0.48s)
+    --- PASS: TestReject/bad_schema (0.40s)
+    --- PASS: TestReject/corrupt_export (0.57s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.37s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (49.09s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.40s)
+PASS
+csm-guest-pass
+[   67.852138] reboot: Power down
+guest vcpus=4
+Linux (none) 6.12.117+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64 GNU/Linux
+=== RUN   TestLive
+    service_test.go:139: v1 pid=170 -> v2 pid=177 -> v1 pid=183, total=4294967297
+--- PASS: TestLive (3.06s)
+=== RUN   TestReject
+=== RUN   TestReject/missing
+2026/12/31 20:20:23 fork/exec /tmp/TestRejectmissing1263647759/001/candidate: no such file or directory
+=== RUN   TestReject/crash
+2026/12/31 20:20:23 failed state validation for v2: EOF
+=== RUN   TestReject/malformed
+2026/12/31 20:20:24 failed state validation for v2: invalid character 'b' looking for beginning of value
+=== RUN   TestReject/timeout
+2026/12/31 20:20:27 failed state validation for v2: timeout
+=== RUN   TestReject/wrong_version
+2026/12/31 20:20:28 failed state validation for v2: incompatible reply
+=== RUN   TestReject/bad_schema
+2026/12/31 20:20:28 failed state validation for v2: incompatible reply
+=== RUN   TestReject/corrupt_export
+2026/12/31 20:20:29 failed state validation for v2: snapshot mismatch
+--- PASS: TestReject (6.45s)
+    --- PASS: TestReject/missing (0.43s)
+    --- PASS: TestReject/crash (0.46s)
+    --- PASS: TestReject/malformed (0.53s)
+    --- PASS: TestReject/timeout (3.36s)
+    --- PASS: TestReject/wrong_version (0.71s)
+    --- PASS: TestReject/bad_schema (0.41s)
+    --- PASS: TestReject/corrupt_export (0.48s)
+=== RUN   TestActiveLoss
+--- PASS: TestActiveLoss (0.30s)
+=== RUN   TestConcurrent
+    service_test.go:264: 8 persistent clients, 2000 adds, 20 swaps, total 9000
+--- PASS: TestConcurrent (18.12s)
+=== RUN   TestQueuedRequests
+--- PASS: TestQueuedRequests (0.37s)
+PASS
+csm-guest-pass
+[   38.243772] reboot: Power down
