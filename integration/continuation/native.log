@@ -1,0 +1,42 @@
+Linux 6.12.107+deb13-cloud-amd64
+[   1.0000000] NetBSD 11.1 (GENERIC) #0: Mon Nov  2 16:34:32 UTC 2026
+linux rejected invalid pc
+netbsd rejected invalid sp
+linux rejected altered data
+pass: full fault disk unchanged
+Linux 6.12.107+deb13-cloud-amd64
+[   1.0000000] NetBSD 11.1 (GENERIC) #0: Mon Nov  2 16:34:32 UTC 2026
+both ready, starting on linux vcpus each 1
+native linux rip 0x401200 image bytes verified 12288
+commit 1 linux cursor 45 queued 32 driver v1 -> v2
+native netbsd rip 0x401300 image bytes verified 12288
+commit 2 netbsd cursor 77 queued 32 driver v1 -> v2
+native linux rip 0x401400 image bytes verified 12288
+commit 3 linux cursor 109 queued 32 driver v1 -> v2
+native netbsd rip 0x401500 image bytes verified 12288
+commit 4 netbsd cursor 141 queued 32 driver v1 -> v2
+native linux rip 0x401600 image bytes verified 12288
+commit 5 linux cursor 173 queued 32 driver v1 -> v2
+native netbsd rip 0x401700 image bytes verified 12288
+commit 6 netbsd cursor 205 queued 0 driver v1 -> v2
+pass: native uninterrupted and resumed digest a9b3c0c6b93f804a0c65bbede925a032dbb46194b080629740541de5814cda80
+pass: wrong owner, wrong digest and replay rejected, file and pipe verified
+pass: 136/136 continuous ccm bytes befc3695521865dfa11abb92ce3e08f4f8e02f72a3e587d4f26202472fa6e038
+Linux 6.12.107+deb13-cloud-amd64
+[   1.0000000] NetBSD 11.1 (GENERIC) #0: Mon Nov  2 16:34:32 UTC 2026
+both ready, starting on netbsd vcpus each 2
+native netbsd rip 0x401200 image bytes verified 12288
+commit 1 netbsd cursor 45 queued 32 driver v1 -> v2
+native linux rip 0x401300 image bytes verified 12288
+commit 2 linux cursor 77 queued 32 driver v1 -> v2
+native netbsd rip 0x401400 image bytes verified 12288
+commit 3 netbsd cursor 109 queued 32 driver v1 -> v2
+native linux rip 0x401500 image bytes verified 12288
+commit 4 linux cursor 141 queued 32 driver v1 -> v2
+native netbsd rip 0x401600 image bytes verified 12288
+commit 5 netbsd cursor 173 queued 32 driver v1 -> v2
+native linux rip 0x401700 image bytes verified 12288
+commit 6 linux cursor 205 queued 0 driver v1 -> v2
+pass: native uninterrupted and resumed digest a2988426cfa647bbd96c5af58603520ec0c7d06ed21a4ae0d6e87c4667b14199
+pass: wrong owner, wrong digest and replay rejected, file and pipe verified
+pass: 136/136 continuous ccm bytes befc3695521865dfa11abb92ce3e08f4f8e02f72a3e587d4f26202472fa6e038
