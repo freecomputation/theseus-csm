@@ -3,6 +3,16 @@
 continuous systems machine is the operating system counterpart to
 [theseus-ccm](https://github.com/freecomputation/theseus-ccm).
 
+## milestone 6 · linux and netbsd resource handoff
+
+[run the experiment](integration/bridge/README.md) · [results and log](integration/bridge/results.md)
+
+`make cross-kernel` alternates a theseus-ccm workload between two
+running amd64 guests. each worker reconstructs a file, duplicated
+descriptors with a shared cursor and a pipe containing unread bytes.
+the controller checks every generation against a separate calculation.
+the two kernels remain running and the workload pauses at each transfer.
+
 ## milestone 5 · native process checkpoint and restore
 
 [run the experiment](integration/native/README.md) · [results and logs](integration/native/results.md)
