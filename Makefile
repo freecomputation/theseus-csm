@@ -3,6 +3,8 @@ export CGO_ENABLED=0
 all:
 	mkdir -p bin
 	go build -o bin/csm ./cmd/csm
+	go build -ldflags '-X main.version=v1' -o bin/driver-v1 ./cmd/block-driver
+	go build -ldflags '-X main.version=v2' -o bin/driver-v2 ./cmd/block-driver
 	go build -ldflags '-X main.version=v1' -o bin/sequence-v1 ./cmd/sequence
 	go build -ldflags '-X main.version=v2' -o bin/sequence-v2 ./cmd/sequence
 
